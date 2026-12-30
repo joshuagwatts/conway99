@@ -15,7 +15,7 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / "conway99"
-BUILD = 4
+BUILD = 5
 
 
 def load_edges(path):
@@ -143,7 +143,8 @@ def main():
         pct_pairs=f"{pct_pairs:.1f}", caisc=f"{sc['caisc']:,}",
         caisc_total=f"{sc['caisc_total']:,}", pct_caisc=f"{pct_caisc:.2f}",
         lam_good=sc["lam_good"], mu_good=f"{sc['mu_good']:,}",
-        broken_links=sc["broken_links"], label=label,
+        broken_links=sc["broken_links"],
+        broken_pairs=f"{sc['pairs_total'] - sc['pairs_good']:,}", label=label,
     )
     assert "sunflower" not in html.lower() and "phyllotaxis" not in html.lower()
     assert "cylinder" not in html.lower() and "cyl99" not in html
@@ -245,19 +246,29 @@ footer{{margin-top:72px;border-top:1px solid #243044;padding-top:18px;color:#93a
 
   <h2>The 99: best attempt, breakage in red</h2>
   <p>Nobody has a perfect 99, so here's an honest near-miss you can spin: the
-  {label}. The construction is a cheat code called a <b>twin lift</b>: take a known
+  {label}. Credit where it's due: this construction is <b>not ours</b> — it was
+  published the same day this page went up (Dec 30, 2026) in a public note at
+  kuber.studio, with the full graph matrix attached. Our part was checking it:
+  we rebuilt the base construction ourselves and re-scored the published graph
+  independently, pair by pair, before putting it on this page.
+  The construction is a cheat code called a <b>twin lift</b>: take a known
   perfect pattern with 50 dots (the Hoffman–Singleton graph), keep one dot single,
   and double every other dot into a pair of twins. 2×50−1 = 99 dots, each linked
   to exactly 14 others, automatically. That base lift alone scores 4,313/4,950;
-  a round of degree-preserving edits on top of it reaches the graph shown here,
-  and we re-scored it independently, pair by pair, before putting it on this page.</p>
+  a round of degree-preserving edits on top of it reaches the graph shown here.</p>
   <p>It obeys the rule for <b>{pairs_good} of {pairs_total} pairs ({pct_pairs}%)</b> —
   {caisc}/{caisc_total} ({pct_caisc}%) on the full scorecard. It looks <i>redder</i>
   than earlier attempts despite scoring higher, and that's the honest picture: the
   quadrilateral rule is nearly perfect ({mu_good}/4,158 unlinked pairs correct), while
   the triangle rule is where it bleeds (only {lam_good}/693 linked pairs have their
-  single shared neighbor) — and broken <i>links</i> are the ones drawn red.
-  Use the 4D slider to tumble it; tap any two dots to test them.</p>
+  single shared neighbor). Counted plainly, the damage is <b>{broken_pairs} broken
+  pairs out of {pairs_total}</b> — and {broken_links} of those are broken <i>links</i>,
+  which are the ones drawn red below (the rest are unlinked pairs with the wrong
+  number of shared neighbors; toggle "Red non-links" to see them).
+  It's also a proven <b>2-switch local optimum</b>: we checked every possible
+  pair-swap of links, and no single swap improves the score — beating it needs
+  a bigger, coordinated change. Use the 4D slider to tumble it; tap any two
+  dots to test them.</p>
   {w99}
   <p class="caption">Dot color = how many broken pairs that dot is in (teal clean → red messy).
   A perfect graph would be all teal with zero red. We're not there. Nobody is.</p>
@@ -270,7 +281,7 @@ footer{{margin-top:72px;border-top:1px solid #243044;padding-top:18px;color:#93a
     <div class="bar"><i style="width:{pct_caisc}%"></i></div>
   </div>
   <div class="bar-row">
-    <div class="bar-label"><span>Base twin lift before edits, constructed and verified by us</span><b>4,313/4,950 · 87.13%</b></div>
+    <div class="bar-label"><span>Base twin lift before edits (kuber.studio construction; rebuilt + verified by us)</span><b>4,313/4,950 · 87.13%</b></div>
     <div class="bar"><i style="width:87.13%"></i></div>
   </div>
   <div class="bar-row">

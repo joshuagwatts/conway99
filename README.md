@@ -4,7 +4,7 @@ Live: https://joshuagwatts.github.io/conway99/
 
 Plain-language page about Conway's 99-graph problem with three interactive
 visualizations: the 9-dot duoprism, the solved 243-dot graph, and the twin-lift
-99-dot near-miss in 3D (4D turn slider, broken links in red). Build 4.
+99-dot near-miss in 3D (4D turn slider, broken links in red). Build 5.
 
 Performance: every visualization's animation loop is viewport-gated
 (IntersectionObserver, 100px rootMargin, plus document.hidden) in build.py's
