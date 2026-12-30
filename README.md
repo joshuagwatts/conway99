@@ -2,15 +2,15 @@
 
 Live: https://joshuagwatts.github.io/conway99/
 
-Plain-language page about Conway's 99-graph problem with four interactive
-visualizations: the 9-dot duoprism, the solved 243-dot graph, the twin-lift
-99-dot near-miss in 3D (4D turn slider, broken links in red), and the Bouchet
-seed as a twisted cylinder (9 rings of 11). Build 3.
+Plain-language page about Conway's 99-graph problem with three interactive
+visualizations: the 9-dot duoprism, the solved 243-dot graph, and the twin-lift
+99-dot near-miss in 3D (4D turn slider, broken links in red). Build 4.
 
 Performance: every visualization's animation loop is viewport-gated
 (IntersectionObserver, 100px rootMargin, plus document.hidden) in build.py's
 `gate_loop()` transform — offscreen widgets run zero animation frames.
-No smooth-geometry/WebGL section (Joshua's call, build 3).
+No smooth-geometry/WebGL section (Joshua's call, build 3) and no
+twisted-cylinder section (Joshua's call, build 4).
 
 ## Rebuild / re-skin with a better graph
 
@@ -28,8 +28,7 @@ Bump `BUILD` in build.py each deploy and verify the live page contains
 `conway99-site build N`.
 
 Widget fragments are read read-only from `../conway99/`:
-`duoprism-widget.html`, `bvls243-widget.html`, `conway99-3d-template.html`,
-`conway99-cylinder-widget.html` (ids renamed c993d->cyl99 at build).
+`duoprism-widget.html`, `bvls243-widget.html`, `conway99-3d-template.html`.
 No sunflower/phyllotaxis (Joshua's call).
 
 ## Deploy

@@ -3,7 +3,7 @@
 
 Re-skin with a better graph:
     python3 build.py [path/to/graph.edges] [label]
-Defaults to the in-house Hoffman-Singleton twin-lift graph. All scores are
+Defaults to the verified published twin-lift candidate (4327/4950). All scores are
 recomputed from the edges file, so the numbers can never go stale.
 Widget fragments are read read-only from ../conway99/.
 """
@@ -15,7 +15,7 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / "conway99"
-BUILD = 2
+BUILD = 4
 
 
 def load_edges(path):
@@ -83,20 +83,40 @@ def layout4d(edges, n=99, seed=11):
     return [[round(float(x), 4) for x in p] for p in pos]
 
 
+def gate_loop(html, fn, static_draw=False):
+    """Viewport-gate a widget's rAF loop: it only runs while its canvas is
+    near/in the viewport (IntersectionObserver, 100px rootMargin) and the
+    document is visible. Offscreen = no animation frames at all."""
+    needle = f"requestAnimationFrame({fn});"
+    assert html.count(needle) >= 2, f"gate target {needle} not found twice"
+    html = html.replace(needle, "__gate();")
+    setup = (
+        "var __vis=false,__raf=null;"
+        "function __gate(){if(__vis&&!document.hidden&&__raf===null){"
+        f"__raf=requestAnimationFrame(function(t){{__raf=null;{fn}(t);}});}}}}"
+        "if(window.IntersectionObserver){new IntersectionObserver(function(es){"
+        "__vis=es[0].isIntersecting;__gate();},{rootMargin:'100px'}).observe(canvas);}"
+        "else{__vis=true;__gate();}"
+        "document.addEventListener('visibilitychange',__gate);"
+    )
+    if static_draw:  # one static frame so the panel isn't blank before first scroll-in
+        setup += f"{fn}(performance.now());"
+    idx = html.rfind("})();")
+    assert idx > 0
+    return html[:idx] + setup + "\n  " + html[idx:]
+
+
+
 def main():
-    edges_path = sys.argv[1] if len(sys.argv) > 1 else str(SRC / "twinlift4313.edges")
-    label = sys.argv[2] if len(sys.argv) > 2 else "twin-lift graph, constructed and verified by us"
+    edges_path = sys.argv[1] if len(sys.argv) > 1 else str(SRC / "research-2026-12-30" / "candidate4327.edges")
+    label = sys.argv[2] if len(sys.argv) > 2 else "published twin-lift candidate, independently verified by us"
     edges = load_edges(edges_path)
     sc = score(edges)
     print("graph:", edges_path, sc)
     assert sc["edges"] == 693 and sc["deg_good"] == 99, "expected 14-regular 99-graph attempt"
 
-    duo = (SRC / "duoprism-widget.html").read_text()
-    bvls = (SRC / "bvls243-widget.html").read_text()
-    # Twisted-cylinder view of the Bouchet seed; rename ids (template reuses c993d-*)
-    cyl = (SRC / "conway99-cylinder-widget.html").read_text().replace("c993d", "cyl99")
-    smooth = (SRC / "conway99-smoothgeo-widget.html").read_text()
-
+    duo = gate_loop((SRC / "duoprism-widget.html").read_text(), "frame", static_draw=True)
+    bvls = gate_loop((SRC / "bvls243-widget.html").read_text(), "frame", static_draw=True)
     w99 = (SRC / "conway99-3d-template.html").read_text()
     a, b = sc["first_broken_link"]
     reps = [
@@ -113,11 +133,12 @@ def main():
         assert old in w99, f"template patch target missing: {old[:60]}"
         w99 = w99.replace(old, new, 1)
 
+    w99 = gate_loop(w99, "tick")
     pct_pairs = 100 * sc["pairs_good"] / sc["pairs_total"]
     pct_caisc = 100 * sc["caisc"] / sc["caisc_total"]
 
     html = PAGE.format(
-        build=BUILD, duo=duo, bvls=bvls, w99=w99, cyl=cyl, smooth=smooth,
+        build=BUILD, duo=duo, bvls=bvls, w99=w99,
         pairs_good=f"{sc['pairs_good']:,}", pairs_total=f"{sc['pairs_total']:,}",
         pct_pairs=f"{pct_pairs:.1f}", caisc=f"{sc['caisc']:,}",
         caisc_total=f"{sc['caisc_total']:,}", pct_caisc=f"{pct_caisc:.2f}",
@@ -125,6 +146,7 @@ def main():
         broken_links=sc["broken_links"], label=label,
     )
     assert "sunflower" not in html.lower() and "phyllotaxis" not in html.lower()
+    assert "cylinder" not in html.lower() and "cyl99" not in html
     (HERE / "index.html").write_text(html)
     print(f"wrote index.html ({len(html)} bytes), build {BUILD}")
 
@@ -226,7 +248,9 @@ footer{{margin-top:72px;border-top:1px solid #243044;padding-top:18px;color:#93a
   {label}. The construction is a cheat code called a <b>twin lift</b>: take a known
   perfect pattern with 50 dots (the Hoffman–Singleton graph), keep one dot single,
   and double every other dot into a pair of twins. 2×50−1 = 99 dots, each linked
-  to exactly 14 others, automatically.</p>
+  to exactly 14 others, automatically. That base lift alone scores 4,313/4,950;
+  a round of degree-preserving edits on top of it reaches the graph shown here,
+  and we re-scored it independently, pair by pair, before putting it on this page.</p>
   <p>It obeys the rule for <b>{pairs_good} of {pairs_total} pairs ({pct_pairs}%)</b> —
   {caisc}/{caisc_total} ({pct_caisc}%) on the full scorecard. It looks <i>redder</i>
   than earlier attempts despite scoring higher, and that's the honest picture: the
@@ -238,39 +262,23 @@ footer{{margin-top:72px;border-top:1px solid #243044;padding-top:18px;color:#93a
   <p class="caption">Dot color = how many broken pairs that dot is in (teal clean → red messy).
   A perfect graph would be all teal with zero red. We're not there. Nobody is.</p>
 
-  <h2>The twisted cylinder: 9 rings of 11</h2>
-  <p>An earlier near-miss (the published Bouchet seed, 3,630/4,851 pairs) was built on
-  11-fold rotation symmetry — 99 = 9×11 — so its dots naturally sit in 9 rings of 11.
-  Stack the rings and twist: there's the cylinder. This is the symmetry view; the
-  twin-lift graph above doesn't have this structure, which is part of why it scores higher.</p>
-  {cyl}
-  <p class="caption">Bouchet seed graph as a twisted cylinder. Twist slider shears the rings
-  against each other; tap any two dots to test them.</p>
-
-  <h2>The 99 as smooth geometry</h2>
-  <p>Same rings, no lines: every dot becomes a sphere and neighbors melt into each other
-  (a smooth-minimum SDF, raymarched — metaball math). Crank the melt and the twisted
-  cylinder becomes one continuous liquid surface.</p>
-  {smooth}
-  <p class="caption">Drag to rotate. Melt = how liquid it gets; twist shears the rings.</p>
-
   <h2>How close is humanity?</h2>
   <p>Partial credit is scored out of 4,950 checks (every pair, plus each dot's link count).
   Here's the honest leaderboard — note that even the best is a near-miss, not a solution:</p>
   <div class="bar-row">
-    <div class="bar-label"><span>Claimed best, same-day note (kuber.studio) — not yet verified by us</span><b>4,327/4,950 · 87.41%</b></div>
-    <div class="bar"><i style="width:87.41%;opacity:.45"></i></div>
+    <div class="bar-label"><span>Twin-lift candidate shown above (kuber.studio), independently verified by us</span><b>{caisc}/{caisc_total} · {pct_caisc}%</b></div>
+    <div class="bar"><i style="width:{pct_caisc}%"></i></div>
   </div>
   <div class="bar-row">
-    <div class="bar-label"><span>Twin-lift graph shown above, verified by us</span><b>{caisc}/{caisc_total} · {pct_caisc}%</b></div>
-    <div class="bar"><i style="width:{pct_caisc}%"></i></div>
+    <div class="bar-label"><span>Base twin lift before edits, constructed and verified by us</span><b>4,313/4,950 · 87.13%</b></div>
+    <div class="bar"><i style="width:87.13%"></i></div>
   </div>
   <div class="bar-row">
     <div class="bar-label"><span>Earlier public best (Thakkar &amp; Severini, 2026)</span><b>3,795/4,950 · 76.67%</b></div>
     <div class="bar"><i style="width:76.67%"></i></div>
   </div>
   <div class="bar-row">
-    <div class="bar-label"><span>Published seed graph (Bouchet), cylinder view above</span><b>3,729/4,950 · 75.33%</b></div>
+    <div class="bar-label"><span>Published seed graph (Bouchet)</span><b>3,729/4,950 · 75.33%</b></div>
     <div class="bar"><i style="width:75.33%"></i></div>
   </div>
   <div class="bar-row">
@@ -279,8 +287,8 @@ footer{{margin-top:72px;border-top:1px solid #243044;padding-top:18px;color:#93a
   </div>
   <p class="fine">The twin-lift graph above, counted pair-by-pair: {lam_good}/693 linked pairs have their
   single shared neighbor, and {mu_good}/4,158 unlinked pairs have their two.
-  The 4,327 claim comes from a same-day (Dec 30, 2026) note with a public matrix;
-  we're verifying it independently before treating it as the frontier.
+  The 4,327 graph comes from a same-day (Dec 30, 2026) note with a public matrix;
+  we verified it independently (every degree, every pair) before treating it as the frontier.
   Scores use two denominators in the wild — pairs only (4,851) or pairs plus link counts
   (4,950) — so we show both rather than cherry-pick.</p>
 
